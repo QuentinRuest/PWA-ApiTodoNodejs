@@ -6,7 +6,7 @@ export interface Bedroom {
   nbMaxClients: number;
   sizeM2: number;
   bed1: string;
-  bed2: string;
+  bed2?: string;
   price: number;
   isAvailable: boolean;
   dateAvailableStart: Date;
@@ -22,7 +22,7 @@ export interface CreateBedroomRequest {
   nbMaxClients: number;
   sizeM2: number;
   bed1: string;
-  bed2: string;
+  bed2?: string;
   price: number;
   isAvailable: boolean;
   dateAvailableStart: Date;
