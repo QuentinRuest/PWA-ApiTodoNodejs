@@ -1,3 +1,5 @@
+# J'AI DEMANDÉ DE L'AIDE DE CHATGPT POUR ME GÉNÉRer DU CODE ICI.
+
 openapi: 3.0.3
 info:
   title: 'Todo API'
@@ -16,7 +18,97 @@ tags:
     name: Systeme
   -
     name: Utilisateurs
+  - name: Bedrooms
+    description: 'Chambres. Les chemins documentes sont prevus; le routeur des chambres reste a brancher au serveur.'
 paths:
+  /bedroom/bedrooms:
+    get:
+      tags:
+        - Bedrooms
+      operationId: getAllBedrooms
+      summary: 'Lister les chambres'
+      description: 'Route prevue, pas encore branchee au serveur.'
+      responses:
+        '200':
+          description: 'Liste des chambres.'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Bedroom'
+        '500':
+          description: 'Erreur interne du serveur.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /bedroom/bedroom:
+    post:
+      tags:
+        - Bedrooms
+      operationId: createBedroom
+      summary: 'Creer une chambre'
+      description: 'Route prevue, pas encore branchee au serveur.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBedroom'
+      responses:
+        '201':
+          description: 'Chambre creee.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bedroom'
+        '500':
+          description: 'Erreur lors de la creation de la chambre.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  '/bedroom/bedroom/{id}':
+    get:
+      tags:
+        - Bedrooms
+      operationId: getBedroomById
+      summary: 'Obtenir une chambre'
+      description: 'Route prevue, pas encore branchee au serveur.'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 'Identifiant de la chambre.'
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 'Chambre trouvee.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bedroom'
+        '400':
+          description: 'ID invalide.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'Chambre introuvable.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'Erreur interne du serveur.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /auth/login:
     post:
       tags:
@@ -593,6 +685,89 @@ components:
       name: userAuth
       description: 'Cookie emis par express-session apres une connexion reussie.'
   schemas:
+    Bedroom:
+      allOf:
+        - $ref: '#/components/schemas/CreateBedroom'
+        - type: object
+          required:
+            - id
+            - createdAt
+            - updatedAt
+          properties:
+            id:
+              type: string
+              format: uuid
+              readOnly: true
+            createdAt:
+              type: string
+              format: date-time
+              readOnly: true
+            updatedAt:
+              type: string
+              format: date-time
+              readOnly: true
+    CreateBedroom:
+      type: object
+      required:
+        - bedroomNumber
+        - bedroomType
+        - description
+        - nbMaxClients
+        - sizeM2
+        - bed1
+        - bed2
+        - price
+        - isAvailable
+        - dateAvailableStart
+        - dateAvailableEnd
+        - hotelName
+      properties:
+        bedroomNumber:
+          type: integer
+          description: 'Numero unique de la chambre.'
+          example: 101
+        bedroomType:
+          type: string
+          maxLength: 36
+          example: Double
+        description:
+          type: string
+          maxLength: 500
+          example: 'Chambre avec vue sur le fleuve.'
+        nbMaxClients:
+          type: integer
+          example: 4
+        sizeM2:
+          type: number
+          format: double
+          example: 32.5
+        bed1:
+          type: string
+          maxLength: 36
+          example: Queen
+        bed2:
+          type: string
+          maxLength: 36
+          example: Simple
+        price:
+          type: number
+          format: double
+          example: 149.99
+        isAvailable:
+          type: boolean
+          example: true
+        dateAvailableStart:
+          type: string
+          format: date-time
+          example: '2026-12-01T15:00:00Z'
+        dateAvailableEnd:
+          type: string
+          format: date-time
+          example: '2026-12-31T11:00:00Z'
+        hotelName:
+          type: string
+          maxLength: 255
+          example: 'Hotel du Fleuve'
     Todo:
       type: object
       required:

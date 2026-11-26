@@ -51,4 +51,17 @@ export class AuthController {
           next(error);
         }
       };
+    logout = (req: Request, res: Response, next: NextFunction): void => {
+        if (req.session) {
+            req.session.destroy((error) => {
+            if (error) {
+                res.status(500).json({ message: "failed to logout" });
+            } else {
+                res.status(200).json({ message: "successfully logged out" });
+            }
+            });
+        } else {
+            res.status(200).json({ message: "Not logged in" });
+        }
+    }
 }

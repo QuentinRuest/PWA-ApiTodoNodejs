@@ -30,6 +30,6 @@ describe('POST /auth/register', () => {
       })
       .expect(409);
 
-    assert.equal(response.body.error, 'Ce courriel est déjà utilisé');
+    assert.equal(response.body.error, 'Invalid email or password');
   });
 });

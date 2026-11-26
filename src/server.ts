@@ -13,6 +13,7 @@ import { createHealthRoutes } from './routes/health.routes';
 import { errorHandler } from './middleware/error.middleware';
 import { createAuthRoutes } from './routes/auth.routes';
 import { createUserRoutes } from './routes/user.route';
+import { createBedroomRoutes } from './routes/bedroom.routes';
 
 
 dotenv.config();
@@ -48,6 +49,7 @@ app.use(session(sessionConfig));
 app.use('/todo', restricted, createTodoRoutes());
 app.use('/auth', createAuthRoutes());
 app.use('/user', restricted, createUserRoutes());
+app.use('/bedroom', restricted, createBedroomRoutes());
 app.use('/', createHealthRoutes());
 
 

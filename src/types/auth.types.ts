@@ -14,3 +14,12 @@ export interface Register {
   password: string;
   role: string;
 }
+export interface RegisterResponse {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: string;
+  createdAt: Date;
+  updatedAt: Date;
+}

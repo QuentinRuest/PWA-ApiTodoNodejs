@@ -15,6 +15,20 @@
       "when": 1794230186707,
       "tag": "0001_wonderful_blade",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1795105284275,
+      "tag": "0002_add-bedrooms",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1795448319824,
+      "tag": "0003_add-bedroom-availability",
+      "breakpoints": true
     }
   ]
 }
