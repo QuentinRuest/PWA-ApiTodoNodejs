@@ -45,4 +45,25 @@ export class BedroomController {
       next(error);
     }
   };
+  getHotelRooms = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try{
+      const rooms = await bedroomService.getHotelRooms();
+      res.json(rooms);
+    } catch (error){
+      next(error);
+    }
+  };
+  bookRoom = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const bedroom = await bedroomService.bookRoom({
+        roomId: req.body.roomId,
+        userId: req.body.userId,
+        dateStart: new Date(req.body.dateStart),
+        dateEnd: new Date(req.body.dateEnd),
+      });
+      res.status(200).json(bedroom);
+    } catch (error) {
+      next(error);
+    }
+  };
 }

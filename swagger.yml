@@ -19,15 +19,16 @@ tags:
   -
     name: Utilisateurs
   - name: Bedrooms
-    description: 'Chambres. Les chemins documentes sont prevus; le routeur des chambres reste a brancher au serveur.'
+    description: 'Chambres, disponibilités et réservations.'
 paths:
-  /bedroom/bedrooms:
+  /bedroom/getAll:
     get:
       tags:
         - Bedrooms
       operationId: getAllBedrooms
       summary: 'Lister les chambres'
-      description: 'Route prevue, pas encore branchee au serveur.'
+      security:
+        - sessionCookie: []
       responses:
         '200':
           description: 'Liste des chambres.'
@@ -37,19 +38,22 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Bedroom'
+        '401':
+          description: 'Session absente ou expirée.'
         '500':
           description: 'Erreur interne du serveur.'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-  /bedroom/bedroom:
+  /bedroom/create:
     post:
       tags:
         - Bedrooms
       operationId: createBedroom
       summary: 'Creer une chambre'
-      description: 'Route prevue, pas encore branchee au serveur.'
+      security:
+        - sessionCookie: []
       requestBody:
         required: true
         content:
@@ -63,19 +67,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Bedroom'
+        '401':
+          description: 'Session absente ou expirée, ou numéro de chambre déjà utilisé.'
         '500':
           description: 'Erreur lors de la creation de la chambre.'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-  '/bedroom/bedroom/{id}':
+  '/bedroom/get/{id}':
     get:
       tags:
         - Bedrooms
       operationId: getBedroomById
       summary: 'Obtenir une chambre'
-      description: 'Route prevue, pas encore branchee au serveur.'
+      security:
+        - sessionCookie: []
       parameters:
         - name: id
           in: path
@@ -97,14 +104,60 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-        '404':
-          description: 'Chambre introuvable.'
+        '401':
+          description: 'Session absente ou expirée.'
+        '500':
+          description: 'Erreur interne. La recherche renvoie actuellement cette erreur pour un ID inconnu.'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /bedroom/bedroom/hotel:
+    get:
+      tags: [Bedrooms]
+      operationId: getHotelRooms
+      summary: 'Récupérer les chambres depuis l’API de l’hôtel'
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: 'Réponse JSON de l’API de l’hôtel.'
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: 'Session absente ou expirée.'
         '500':
-          description: 'Erreur interne du serveur.'
+          description: 'Échec de la configuration ou de l’appel à l’API de l’hôtel.'
+  /bedroom/bedroom/book:
+    post:
+      tags: [Bedrooms]
+      operationId: bookRoom
+      summary: 'Réserver une chambre'
+      description: 'La réservation conserve l’ID de la plage d’origine. Les plages libres restantes reçoivent de nouveaux IDs. Le contrôleur doit encore convertir les dates du JSON en objets Date pour que cet appel fonctionne depuis Swagger UI.'
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookBedroomRequest'
+      responses:
+        '200':
+          description: 'Plage réservée.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bedroom'
+        '400':
+          description: 'Plage de dates invalide.'
+        '401':
+          description: 'Session absente ou expirée.'
+        '409':
+          description: 'Chambre indisponible pour ces dates ou disponibilité modifiée entre-temps.'
+        '500':
+          description: 'Erreur interne, notamment lors de la réception de dates JSON sans conversion.'
           content:
             application/json:
               schema:
@@ -706,37 +759,45 @@ components:
               type: string
               format: date-time
               readOnly: true
+            userId:
+              type: string
+              format: uuid
+              readOnly: true
+              description: 'Identifiant du client lorsque la réponse contient la réservation.'
+    BookBedroomRequest:
+      type: object
+      required: [roomId, userId, dateStart, dateEnd]
+      properties:
+        roomId:
+          type: string
+          format: uuid
+          description: 'Identifiant de la plage disponible.'
+        userId:
+          type: string
+          format: uuid
+        dateStart:
+          type: string
+          format: date-time
+          example: '2026-12-10T15:00:00Z'
+        dateEnd:
+          type: string
+          format: date-time
+          example: '2026-12-12T11:00:00Z'
     CreateBedroom:
       type: object
       required:
         - bedroomNumber
-        - bedroomType
-        - description
-        - nbMaxClients
         - sizeM2
         - bed1
-        - bed2
         - price
         - isAvailable
         - dateAvailableStart
         - dateAvailableEnd
-        - hotelName
       properties:
         bedroomNumber:
           type: integer
-          description: 'Numero unique de la chambre.'
+          description: 'Numéro de la chambre, commun à ses différentes plages.'
           example: 101
-        bedroomType:
-          type: string
-          maxLength: 36
-          example: Double
-        description:
-          type: string
-          maxLength: 500
-          example: 'Chambre avec vue sur le fleuve.'
-        nbMaxClients:
-          type: integer
-          example: 4
         sizeM2:
           type: number
           format: double
@@ -747,6 +808,7 @@ components:
           example: Queen
         bed2:
           type: string
+          nullable: true
           maxLength: 36
           example: Simple
         price:
@@ -764,10 +826,6 @@ components:
           type: string
           format: date-time
           example: '2026-12-31T11:00:00Z'
-        hotelName:
-          type: string
-          maxLength: 255
-          example: 'Hotel du Fleuve'
     Todo:
       type: object
       required:

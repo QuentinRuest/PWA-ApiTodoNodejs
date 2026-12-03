@@ -22,18 +22,15 @@ export const users = mysqlTable('users', {
 });
 export const bedrooms = mysqlTable('bedrooms', {
   id: varchar('id', { length: 36 }).primaryKey(),
-  bedroomNumber: int('bedroom_number').notNull().unique(),
-  bedroomType: varchar('bedroom_type', { length: 36 }).notNull(),
-  description: varchar('description', { length: 500 }).notNull(),
-  nbMaxClients: int('nb_max_clients').notNull(),
+  bedroomNumber: int('bedroom_number').notNull(),
   sizeM2: double('size_m2').notNull(),
   bed1: varchar('bed1', { length: 36 }).notNull(),
   bed2: varchar('bed2', { length: 36 }),
   price: double('price').notNull(),
-  hotelName: varchar('hotel_name', { length: 255 }).notNull(),
   isAvailable: boolean('is_available').default(true).notNull(),
   dateAvailableStart: timestamp('date_available_start').notNull(),
   dateAvailableEnd: timestamp('date_available_end').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().onUpdateNow().notNull(),
+  userId: varchar('user_id', {length: 36}),
 });

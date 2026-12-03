@@ -1,9 +1,6 @@
 export interface Bedroom {
   id: string;
   bedroomNumber: number;
-  bedroomType: string;
-  description: string;
-  nbMaxClients: number;
   sizeM2: number;
   bed1: string;
   bed2?: string;
@@ -11,15 +8,12 @@ export interface Bedroom {
   isAvailable: boolean;
   dateAvailableStart: Date;
   dateAvailableEnd: Date;
-  hotelName: string;
   createdAt: Date;
   updatedAt: Date;
+  userId?: string;
 }
 export interface CreateBedroomRequest {
   bedroomNumber: number;
-  bedroomType: string;
-  description: string;
-  nbMaxClients: number;
   sizeM2: number;
   bed1: string;
   bed2?: string;
@@ -27,5 +21,10 @@ export interface CreateBedroomRequest {
   isAvailable: boolean;
   dateAvailableStart: Date;
   dateAvailableEnd: Date;
-  hotelName: string;
+}
+export interface BookBedroomRequest {
+  dateStart: Date;
+  dateEnd: Date;
+  userId: string
+  roomId: string
 }

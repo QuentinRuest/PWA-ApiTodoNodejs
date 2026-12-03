@@ -29,6 +29,20 @@
       "when": 1795448319824,
       "tag": "0003_add-bedroom-availability",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1796053873618,
+      "tag": "0004_add-bedroom-floor",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1796054229700,
+      "tag": "0005_update-schema",
+      "breakpoints": true
     }
   ]
 }
