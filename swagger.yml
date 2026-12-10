@@ -113,12 +113,28 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
   /bedroom/bedroom/hotel:
-    get:
+    post:
       tags: [Bedrooms]
       operationId: getHotelRooms
       summary: 'Récupérer les chambres depuis l’API de l’hôtel'
       security:
         - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [DateStart, DateEnd]
+              properties:
+                DateStart:
+                  type: string
+                  format: date-time
+                  example: '2027-01-15T15:00:00Z'
+                DateEnd:
+                  type: string
+                  format: date-time
+                  example: '2027-01-17T11:00:00Z'
       responses:
         '200':
           description: 'Réponse JSON de l’API de l’hôtel.'
@@ -134,7 +150,7 @@ paths:
       tags: [Bedrooms]
       operationId: bookRoom
       summary: 'Réserver une chambre'
-      description: 'La réservation conserve l’ID de la plage d’origine. Les plages libres restantes reçoivent de nouveaux IDs. Le contrôleur doit encore convertir les dates du JSON en objets Date pour que cet appel fonctionne depuis Swagger UI.'
+      description: 'La réservation conserve l’ID de la plage d’origine. Les plages libres restantes reçoivent de nouveaux IDs.'
       security:
         - sessionCookie: []
       requestBody:
@@ -157,11 +173,117 @@ paths:
         '409':
           description: 'Chambre indisponible pour ces dates ou disponibilité modifiée entre-temps.'
         '500':
-          description: 'Erreur interne, notamment lors de la réception de dates JSON sans conversion.'
+          description: 'Erreur interne.'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /bedroom/bedroom/book/hotel:
+    post:
+      tags: [Bedrooms]
+      operationId: bookRoomHotel
+      summary: 'Réserver une chambre auprès de l’hôtel partenaire'
+      description: 'Une session administrateur est requise. Le corps JSON est transmis à l’hôtel partenaire.'
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookHotelRoomRequest'
+      responses:
+        '200':
+          description: 'Réponse JSON de l’API de l’hôtel partenaire.'
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: 'Session absente ou expirée, ou droits administrateur manquants.'
+        '500':
+          description: 'Échec de la configuration ou de l’appel à l’API de l’hôtel partenaire.'
+  /bedroom/bedroom/transaction/start:
+    post:
+      tags: [Bedrooms]
+      operationId: startTransaction
+      summary: 'Démarrer une transaction'
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ClientToken, amount, description]
+              properties:
+                ClientToken:
+                  type: string
+                  description: 'Jeton bancaire brut. Le serveur ajoute le préfixe Bearer.'
+                amount:
+                  type: number
+                description:
+                  type: string
+      responses:
+        '200':
+          description: 'Réponse de la transaction.'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [transactionId]
+                properties:
+                  transactionId:
+                    type: string
+        '401':
+          description: 'Session absente ou expirée.'
+        '500':
+          description: 'Échec de la configuration ou de l’appel à l’API bancaire.'
+  /bedroom/bedroom/transaction/confirm:
+    post:
+      tags: [Bedrooms]
+      operationId: confirmTransaction
+      summary: 'Vérifier la confirmation d’une transaction'
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ClientToken, transactionId]
+              properties:
+                ClientToken:
+                  type: string
+                  description: 'Jeton bancaire brut. Le serveur ajoute le préfixe Bearer.'
+                transactionId:
+                  type: string
+      responses:
+        '200':
+          description: 'Réponse de la transaction.'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [isConfirmed]
+                properties:
+                  isConfirmed:
+                    type: boolean
+        '401':
+          description: 'Session absente ou expirée.'
+        '500':
+          description: 'Échec de la configuration ou de l’appel à l’API bancaire.'
+  /auth/logout:
+    post:
+      tags: [Authentification]
+      operationId: logout
+      summary: 'Fermer la session'
+      responses:
+        '200':
+          description: 'Session fermée.'
+        '500':
+          description: 'Erreur lors de la fermeture de la session.'
   /auth/login:
     post:
       tags:
@@ -274,7 +396,7 @@ paths:
                   timestamp:
                     type: string
                     format: date-time
-  /todo/todos:
+  /todo/getAll:
     get:
       tags:
         - Todos
@@ -308,7 +430,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-  /todo/todo:
+  /todo/create:
     post:
       tags:
         - Todos
@@ -346,7 +468,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-  '/todo/todo/{id}':
+  '/todo/get/{id}':
     parameters:
       -
         name: id
@@ -399,6 +521,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  '/todo/update/{id}':
+    parameters:
+      -
+        name: id
+        in: path
+        required: true
+        description: 'Identifiant du todo.'
+        schema:
+          type: string
+          format: uuid
     patch:
       tags:
         - Todos
@@ -449,6 +581,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  '/todo/delete/{id}':
+    parameters:
+      -
+        name: id
+        in: path
+        required: true
+        description: 'Identifiant du todo.'
+        schema:
+          type: string
+          format: uuid
     delete:
       tags:
         - Todos
@@ -488,7 +630,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-  /user/users:
+  /user/getAll:
     get:
       tags:
         - Utilisateurs
@@ -522,7 +664,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-  /user/user:
+  /user/create:
     post:
       tags:
         - Utilisateurs
@@ -561,7 +703,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-  '/user/user/{id}':
+  '/user/get/{id}':
     parameters:
       -
         name: id
@@ -614,6 +756,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  '/user/update/{id}':
+    parameters:
+      -
+        name: id
+        in: path
+        required: true
+        description: 'Identifiant de l utilisateur.'
+        schema:
+          type: string
+          format: uuid
     patch:
       tags:
         - Utilisateurs
@@ -664,6 +816,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  '/user/delete/{id}':
+    parameters:
+      -
+        name: id
+        in: path
+        required: true
+        description: 'Identifiant de l utilisateur.'
+        schema:
+          type: string
+          format: uuid
     delete:
       tags:
         - Utilisateurs
@@ -783,6 +945,36 @@ components:
           type: string
           format: date-time
           example: '2026-12-12T11:00:00Z'
+    BookHotelRoomRequest:
+      type: object
+      required: [bedroomId, nbClients, startDate, endDate, isCanceled, status, totalPrice]
+      properties:
+        bedroomId:
+          type: string
+          format: uuid
+        nbClients:
+          type: integer
+          example: 2
+        startDate:
+          type: string
+          format: date-time
+          example: '2026-12-10T15:00:00Z'
+        endDate:
+          type: string
+          format: date-time
+          example: '2026-12-12T11:00:00Z'
+        isCanceled:
+          type: boolean
+          example: false
+        transactionId:
+          type: string
+          description: 'Identifiant à fournir si une transaction est associée à la réservation.'
+        status:
+          type: string
+          example: pending
+        totalPrice:
+          type: number
+          example: 400
     CreateBedroom:
       type: object
       required:

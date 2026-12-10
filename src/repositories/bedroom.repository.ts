@@ -70,10 +70,7 @@ export class BedroomRepository {
         );
 
       if (result.affectedRows === 0) {
-        throw Object.assign(
-          new Error('La plage de disponibilité a changé.'),
-          { statusCode: 409 },
-        );
+        throw new Error('La plage de disponibilité a changé.')
       }
 
       if (available.length > 0) {

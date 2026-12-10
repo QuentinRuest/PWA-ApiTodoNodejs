@@ -47,7 +47,10 @@ export class BedroomController {
   };
   getHotelRooms = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try{
-      const rooms = await bedroomService.getHotelRooms();
+      const now = new Date();
+      const nextMonth = new Date();
+      nextMonth.setMonth(now.getMonth() + 1);
+      const rooms = await bedroomService.getHotelRooms(now, nextMonth);
       res.json(rooms);
     } catch (error){
       next(error);
@@ -62,6 +65,32 @@ export class BedroomController {
         dateEnd: new Date(req.body.dateEnd),
       });
       res.status(200).json(bedroom);
+    } catch (error) {
+      next(error);
+    }
+  };
+  bookRoomHotel = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const bedroom = await bedroomService.bookRoomHotel(req.body);
+      res.status(200).json(bedroom);
+    } catch (error) {
+      next(error);
+    }
+  };
+  startTransaction = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { ClientToken, amount, description } = req.body;
+      const transactionId = await bedroomService.startTransaction(ClientToken, amount, description);
+      res.status(200).json({ transactionId });
+    } catch (error) {
+      next(error);
+    }
+  };
+  confirmTransaction = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { ClientToken, transactionId } = req.body;
+      const isConfirmed = await bedroomService.confirmTransaction(ClientToken, transactionId);
+      res.status(200).json({ isConfirmed });
     } catch (error) {
       next(error);
     }

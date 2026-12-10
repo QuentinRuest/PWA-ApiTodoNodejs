@@ -28,3 +28,13 @@ export interface BookBedroomRequest {
   userId: string
   roomId: string
 }
+export interface BookAdminBedroomResquest {
+  bedroomId: string,
+  nbClients: number,
+  startDate: Date,
+  endDate: Date,
+  isCanceled: boolean,
+  transactionId?: string,
+  status: string,
+  totalPrice: number,
+}

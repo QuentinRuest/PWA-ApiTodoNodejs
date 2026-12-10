@@ -20,6 +20,7 @@ export class AuthController {
                     return;
                 }
             req.session.userId = user.id;
+            req.session.role = user.role;
             req.session.save((error) => {
                 if (error) {
                     next(error);
