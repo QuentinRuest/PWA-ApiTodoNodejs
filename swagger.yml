@@ -202,6 +202,47 @@ paths:
           description: 'Session absente ou expirée, ou droits administrateur manquants.'
         '500':
           description: 'Échec de la configuration ou de l’appel à l’API de l’hôtel partenaire.'
+  /bedroom/bedroom/sendInfoToHotel:
+    post:
+      tags: [Bedrooms]
+      operationId: sendInfoToHotel
+      summary: 'Transmettre les dates d’une réservation à l’hôtel partenaire'
+      description: 'Une session administrateur est requise. Le corps JSON est transmis à l’hôtel partenaire.'
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reservationId, startDate, endDate]
+              properties:
+                reservationId:
+                  type: string
+                  description: 'Identifiant de la réservation auprès de l’hôtel.'
+                startDate:
+                  type: string
+                  format: date-time
+                  example: '2026-12-11T00:00:00Z'
+                endDate:
+                  type: string
+                  format: date-time
+                  example: '2026-12-12T00:00:00Z'
+      responses:
+        '200':
+          description: 'Réponse JSON de l’API de l’hôtel partenaire.'
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: 'Session absente ou expirée, ou droits administrateur manquants.'
+        '500':
+          description: 'Échec de la configuration ou de l’appel à l’API de l’hôtel partenaire.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /bedroom/bedroom/transaction/start:
     post:
       tags: [Bedrooms]

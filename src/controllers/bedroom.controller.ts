@@ -88,9 +88,26 @@ export class BedroomController {
   };
   confirmTransaction = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const { ClientToken, transactionId } = req.body;
-      const isConfirmed = await bedroomService.confirmTransaction(ClientToken, transactionId);
-      res.status(200).json({ isConfirmed });
+      const { transactionId } = req.params;
+
+      if (typeof transactionId !== 'string') {
+        res.status(400).json({ ok: false });
+        return;
+      }
+
+      const approved = await bedroomService.confirmTransaction(
+        transactionId
+      );
+
+      res.status(approved ? 200 : 409).json({ ok: approved });
+    } catch (error) {
+      next(error);
+    }
+  };
+  sendInfoToHotel = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const infoHotel = await bedroomService.sendInfoToHotel(req.body);
+      res.status(200).json(infoHotel);
     } catch (error) {
       next(error);
     }

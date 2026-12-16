@@ -11,6 +11,7 @@ export interface Bedroom {
   createdAt: Date;
   updatedAt: Date;
   userId?: string;
+  reservationId?: string;
 }
 export interface CreateBedroomRequest {
   bedroomNumber: number;
@@ -31,10 +32,19 @@ export interface BookBedroomRequest {
 export interface BookAdminBedroomResquest {
   bedroomId: string,
   nbClients: number,
-  startDate: Date,
-  endDate: Date,
+  startAt: string;
+  endAt: string;
   isCanceled: boolean,
   transactionId?: string,
   status: string,
   totalPrice: number,
+}
+export interface InfoHotel 
+{
+    startDate: Date,
+    endDate: Date,
+    roomNumber: number,
+    clientFirstName: string,
+    clientLastName: string,
+    clientEmail: string,
 }

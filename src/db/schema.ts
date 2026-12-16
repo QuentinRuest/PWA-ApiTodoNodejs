@@ -33,4 +33,12 @@ export const bedrooms = mysqlTable('bedrooms', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().onUpdateNow().notNull(),
   userId: varchar('user_id', {length: 36}),
+  reservationId: varchar('reservation_Id', {length: 36}),
+});
+export const transactions = mysqlTable('transactions', {
+  id: varchar('id', { length: 36 }).primaryKey(),
+  transactionId: varchar('transaction_id', { length: 100 }).notNull().unique(),
+  status: varchar('status', { length: 20 }).notNull(),
+  isCanceled: boolean('is_canceled').default(false).notNull(),
+  totalPrice: double('total_price').notNull(),
 });

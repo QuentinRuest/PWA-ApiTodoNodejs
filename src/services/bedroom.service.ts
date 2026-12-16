@@ -1,10 +1,12 @@
 import { BedroomRepository } from '../repositories/bedroom.repository';
+import { TransactionRepository } from '../repositories/transaction.repository';
 import { v4 as uuidv4 } from 'uuid';
-import { Bedroom, BookAdminBedroomResquest, BookBedroomRequest, CreateBedroomRequest} from '../types/bedroom.types';
+import { Bedroom, BookAdminBedroomResquest, BookBedroomRequest, CreateBedroomRequest, InfoHotel} from '../types/bedroom.types';
 import InvalidBedroom from '../errors/InvalidBedroom';
 import InvalideDatesBedroom from '../errors/InvalideDatesBedroom';
 import OutOfRangeBooking from '../errors/OutOfRangeBooking';
 
+const transactionRepository = new TransactionRepository();
 const bedroomRepository = new BedroomRepository();
 
 export class BedroomService {
@@ -173,6 +175,27 @@ export class BedroomService {
     if (!url || !appId || !clientId) {
       throw new Error("La configuration de l’API de l’hôtel est incomplète.");
     }
+    const start = new Date(data.startAt);
+    const end = new Date(data.endAt);
+    if (
+      !Number.isFinite(start.getTime()) ||
+      !Number.isFinite(end.getTime()) ||
+      end <= start
+    ) {
+      throw new InvalideDatesBedroom('Invalid date range.');
+    }
+    const rooms = await this.getHotelRooms(start, end) as {
+      id: string;
+      bedroomNumber: number;
+      sizeInMeterSquare: number;
+      bed1: string;
+      bed2?: string | null;
+    }[];
+
+    const roomToBook = rooms.find(room => room.id === data.bedroomId);
+    if (!roomToBook) {
+      throw new Error('Chambre introuvable');
+    }
 
     const response = await fetch(url, {
       method: "POST",
@@ -181,14 +204,41 @@ export class BedroomService {
         "x-app-id": appId,
         "x-client-id": clientId,
       },
-      body: JSON.stringify(data)
+      body: JSON.stringify({
+        bedroomId: data.bedroomId,
+        nbClients: data.nbClients,
+        startDate: start.toISOString().slice(0, 19),
+        endDate: end.toISOString().slice(0, 19),
+        totalPrice: data.totalPrice,
+      }),
     })
 
     if (!response.ok) {
       throw new Error(`L’API de l’hôtel a répondu avec le statut ${response.status}.`);
     }
+    const reservation = await response.json() as {
+      id: string;
+      startDate: string;
+      endDate: string;
+      totalPrice: number;
+    };
 
-    return response.json();
+    await bedroomRepository.create({
+      id: uuidv4(),
+      bedroomNumber: roomToBook.bedroomNumber,
+      sizeM2: roomToBook.sizeInMeterSquare,
+      bed1: roomToBook.bed1,
+      bed2: roomToBook.bed2 ?? undefined,
+      price: reservation.totalPrice,
+      isAvailable: true,
+      dateAvailableStart: new Date(reservation.startDate),
+      dateAvailableEnd: new Date(reservation.endDate),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      reservationId: reservation.id,
+    });
+
+    return reservation;
   }
 
   async startTransaction(ClientToken: string, amount: number, description: string): Promise<string> {
@@ -217,34 +267,57 @@ export class BedroomService {
       throw new Error(`L’API de la bank a répondu avec le statut ${response.status}.`);
     }
 
-    const data : any = await response.json();
-    return data.transactionId;
+    const data = await response.json() as { transactionId?: unknown };
+    const transactionId = data.transactionId;
+
+    if (!transactionId || typeof transactionId !== 'string') {
+      throw new Error('Invalid transaction ID received from bank API.');
+    }
+
+    await transactionRepository.createPending(uuidv4(), transactionId, amount);
+    return transactionId;
 
   }
 
-  async confirmTransaction(ClientToken: string, transactionId: string): Promise<boolean> {
-    const url = process.env.BANK_CONFIRM_TRANSACTION_URL;
-    const appId = process.env.BANK_APP_ID;
-    const clientId = process.env.BANK_CLIENT_ID;
+  async confirmTransaction(transactionId: string): Promise<boolean> {
+    const transaction = await transactionRepository.findByTransactionId(transactionId);
+    if (!transaction) {
+      return false;
+    }
+    if (
+      !transactionId ||
+      transaction.status !== 'pending' ||
+      typeof transaction.totalPrice !== 'number' ||
+      !Number.isSafeInteger(transaction.totalPrice) ||
+      transaction.totalPrice <= 0
+    ) {
+      return false;
+    }
+
+    return transactionRepository.approve(transactionId, transaction.totalPrice);
+  }
+  async sendInfoToHotel(data: InfoHotel): Promise<unknown> {
+    const url = process.env.SEND_HOTEL2_INFO_URL;
+    const appId = process.env.HOTEL2_APP_ID;
+    const clientId = process.env.HOTEL2_CLIENT_ID;
 
     if (!url || !appId || !clientId) {
-      throw new Error("La configuration de l’API de la banque est incomplète.");
+      throw new Error("La configuration de l’API de l’hôtel est incomplète.");
     }
-    const response = await fetch(url + transactionId, {
-      method: "GET",
+    const response = await fetch(url, {
+      method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${ClientToken}`,
         "x-app-id": appId,
         "x-client-id": clientId,
-      }
+      },
+      body: JSON.stringify(data)
     })
-
     if (!response.ok) {
-      throw new Error(`L’API de la bank a répondu avec le statut ${response.status}.`);
+      throw new Error(`L’API de l’hôtel a répondu avec le statut ${response.status}.`);
     }
-    const data : any = await response.json();
-    return data.status === "success";
-  }
+
+    return response.json();
+  }  
 }
 

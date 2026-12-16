@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { BedroomController } from '../controllers/bedroom.controller';
 import admin from '../middleware/admin.middleware';
+import checkBank from '../middleware/checkBank.middleware';
 
 export const createBedroomRoutes = (): Router => {
   
@@ -14,7 +15,8 @@ export const createBedroomRoutes = (): Router => {
   router.post('/bedroom/hotel', admin, bedroomController.getHotelRooms);
   router.post('/bedroom/book', admin, bedroomController.bookRoom);
   router.post('/bedroom/book/hotel', admin, bedroomController.bookRoomHotel);
-  router.post('/bedroom/transaction/start', admin, bedroomController.startTransaction);
-  router.post('/bedroom/transaction/confirm', admin, bedroomController.confirmTransaction);
+  router.post('/bedroom/transaction/start', bedroomController.startTransaction);
+  router.post('/payment/:transactionId', checkBank, bedroomController.confirmTransaction);
+  router.post('/bedroom/sendInfoToHotel', admin, bedroomController.sendInfoToHotel);
   return router;
 };
