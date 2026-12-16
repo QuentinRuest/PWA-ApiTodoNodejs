@@ -117,24 +117,9 @@ paths:
       tags: [Bedrooms]
       operationId: getHotelRooms
       summary: 'Récupérer les chambres depuis l’API de l’hôtel'
+      description: 'Session administrateur requise. Le serveur calcule la période, de maintenant au mois prochain.'
       security:
         - sessionCookie: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [DateStart, DateEnd]
-              properties:
-                DateStart:
-                  type: string
-                  format: date-time
-                  example: '2027-01-15T15:00:00Z'
-                DateEnd:
-                  type: string
-                  format: date-time
-                  example: '2027-01-17T11:00:00Z'
       responses:
         '200':
           description: 'Réponse JSON de l’API de l’hôtel.'
@@ -150,7 +135,7 @@ paths:
       tags: [Bedrooms]
       operationId: bookRoom
       summary: 'Réserver une chambre'
-      description: 'La réservation conserve l’ID de la plage d’origine. Les plages libres restantes reçoivent de nouveaux IDs.'
+      description: 'Session administrateur requise. La réservation conserve l’ID de la plage d’origine. Les plages libres restantes reçoivent de nouveaux IDs.'
       security:
         - sessionCookie: []
       requestBody:
@@ -183,7 +168,7 @@ paths:
       tags: [Bedrooms]
       operationId: bookRoomHotel
       summary: 'Réserver une chambre auprès de l’hôtel partenaire'
-      description: 'Une session administrateur est requise. Le corps JSON est transmis à l’hôtel partenaire.'
+      description: 'Session administrateur requise. Le serveur convertit startAt et endAt en startDate et endDate pour l’hôtel partenaire.'
       security:
         - sessionCookie: []
       requestBody:
@@ -198,6 +183,8 @@ paths:
           content:
             application/json:
               schema: {}
+        '400':
+          description: 'Dates invalides ou date de fin antérieure ou égale à la date de début.'
         '401':
           description: 'Session absente ou expirée, ou droits administrateur manquants.'
         '500':
@@ -206,7 +193,7 @@ paths:
     post:
       tags: [Bedrooms]
       operationId: sendInfoToHotel
-      summary: 'Transmettre les dates d’une réservation à l’hôtel partenaire'
+      summary: 'Transmettre le séjour et les coordonnées du client à l’hôtel partenaire'
       description: 'Une session administrateur est requise. Le corps JSON est transmis à l’hôtel partenaire.'
       security:
         - sessionCookie: []
@@ -216,11 +203,8 @@ paths:
           application/json:
             schema:
               type: object
-              required: [reservationId, startDate, endDate]
+              required: [startDate, endDate, roomNumber, clientFirstName, clientLastName, clientEmail]
               properties:
-                reservationId:
-                  type: string
-                  description: 'Identifiant de la réservation auprès de l’hôtel.'
                 startDate:
                   type: string
                   format: date-time
@@ -229,6 +213,16 @@ paths:
                   type: string
                   format: date-time
                   example: '2026-12-12T00:00:00Z'
+                roomNumber:
+                  type: integer
+                  example: 55
+                clientFirstName:
+                  type: string
+                clientLastName:
+                  type: string
+                clientEmail:
+                  type: string
+                  format: email
       responses:
         '200':
           description: 'Réponse JSON de l’API de l’hôtel partenaire.'
@@ -280,41 +274,55 @@ paths:
           description: 'Session absente ou expirée.'
         '500':
           description: 'Échec de la configuration ou de l’appel à l’API bancaire.'
-  /bedroom/bedroom/transaction/confirm:
+  '/bedroom/payment/{transactionId}':
     post:
       tags: [Bedrooms]
       operationId: confirmTransaction
-      summary: 'Vérifier la confirmation d’une transaction'
+      summary: 'Approuver une transaction bancaire'
+      description: 'Dans l’API actuelle, cette route exige le cookie de session et les deux en-têtes bancaires. Une approbation autorise la banque à poursuivre le paiement.'
       security:
         - sessionCookie: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [ClientToken, transactionId]
-              properties:
-                ClientToken:
-                  type: string
-                  description: 'Jeton bancaire brut. Le serveur ajoute le préfixe Bearer.'
-                transactionId:
-                  type: string
+          bankAppId: []
+          bankClientId: []
+      parameters:
+        - name: transactionId
+          in: path
+          required: true
+          schema:
+            type: string
       responses:
         '200':
-          description: 'Réponse de la transaction.'
+          description: 'Transaction approuvée.'
           content:
             application/json:
               schema:
                 type: object
-                required: [isConfirmed]
+                required: [ok]
                 properties:
-                  isConfirmed:
+                  ok:
                     type: boolean
+                    example: true
+        '400':
+          description: 'Identifiant de transaction invalide.'
         '401':
           description: 'Session absente ou expirée.'
+        '403':
+          description: 'En-têtes bancaires absents ou invalides.'
+        '409':
+          description: 'Transaction introuvable ou non approuvée.'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok:
+                    type: boolean
+                    example: false
         '500':
-          description: 'Échec de la configuration ou de l’appel à l’API bancaire.'
+          description: 'Erreur interne lors de l’approbation.'
+        '503':
+          description: 'Configuration des identifiants bancaires incomplète.'
   /auth/logout:
     post:
       tags: [Authentification]
@@ -935,6 +943,14 @@ paths:
                 $ref: '#/components/schemas/Error'
 components:
   securitySchemes:
+    bankAppId:
+      type: apiKey
+      in: header
+      name: x-app-id
+    bankClientId:
+      type: apiKey
+      in: header
+      name: x-client-id
     sessionCookie:
       type: apiKey
       in: cookie
@@ -988,7 +1004,7 @@ components:
           example: '2026-12-12T11:00:00Z'
     BookHotelRoomRequest:
       type: object
-      required: [bedroomId, nbClients, startDate, endDate, isCanceled, status, totalPrice]
+      required: [bedroomId, nbClients, startAt, endAt, totalPrice]
       properties:
         bedroomId:
           type: string
@@ -996,23 +1012,14 @@ components:
         nbClients:
           type: integer
           example: 2
-        startDate:
+        startAt:
           type: string
           format: date-time
-          example: '2026-12-10T15:00:00Z'
-        endDate:
+          example: '2027-01-01T00:00:00Z'
+        endAt:
           type: string
           format: date-time
-          example: '2026-12-12T11:00:00Z'
-        isCanceled:
-          type: boolean
-          example: false
-        transactionId:
-          type: string
-          description: 'Identifiant à fournir si une transaction est associée à la réservation.'
-        status:
-          type: string
-          example: pending
+          example: '2027-01-12T00:00:00Z'
         totalPrice:
           type: number
           example: 400
