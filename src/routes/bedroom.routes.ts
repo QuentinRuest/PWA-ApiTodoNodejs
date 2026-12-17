@@ -17,6 +17,6 @@ export const createBedroomRoutes = (): Router => {
   router.post('/bedroom/book/hotel', admin, bedroomController.bookRoomHotel);
   router.post('/bedroom/transaction/start', bedroomController.startTransaction);
   router.post('/payment/:transactionId', checkBank, bedroomController.confirmTransaction);
-  router.post('/bedroom/sendInfoToHotel', admin, bedroomController.sendInfoToHotel);
+  router.post('/bedroom/sendInfoToHotel', bedroomController.sendInfoToHotel);
   return router;
 };
