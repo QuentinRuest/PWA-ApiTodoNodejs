@@ -223,16 +223,29 @@ export class BedroomService {
       totalPrice: number;
     };
 
+    const bookedStart = new Date(reservation.startDate);
+    const bookedEnd = new Date(reservation.endDate);
+    const startDay = new Date(bookedStart);
+    const endDay = new Date(bookedEnd);
+    startDay.setUTCHours(0, 0, 0, 0);
+    endDay.setUTCHours(0, 0, 0, 0);
+    const nights = (endDay.getTime() - startDay.getTime()) / 86_400_000;
+
+    if (!Number.isFinite(nights) || nights <= 0 ||
+        !Number.isFinite(reservation.totalPrice) || reservation.totalPrice < 0) {
+      throw new Error("Le reçu de l’hôtel ne permet pas de calculer le prix par nuit.");
+    }
+
     await bedroomRepository.create({
       id: uuidv4(),
       bedroomNumber: roomToBook.bedroomNumber,
       sizeM2: roomToBook.sizeInMeterSquare,
       bed1: roomToBook.bed1,
       bed2: roomToBook.bed2 ?? undefined,
-      price: reservation.totalPrice,
+      price: Math.round((reservation.totalPrice / nights) * 100) / 100,
       isAvailable: true,
-      dateAvailableStart: new Date(reservation.startDate),
-      dateAvailableEnd: new Date(reservation.endDate),
+      dateAvailableStart: bookedStart,
+      dateAvailableEnd: bookedEnd,
       createdAt: new Date(),
       updatedAt: new Date(),
       reservationId: reservation.id,
