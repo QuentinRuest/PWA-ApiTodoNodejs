@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import { bedrooms } from '../db/schema';
 import { Bedroom, CreateBedroomRequest } from '../types/bedroom.types';
 import { db } from '../db/connection';
@@ -79,5 +79,17 @@ export class BedroomRepository {
 
       return reserved;
     });
+  }
+  async findReservationsByUserId(userId: string): Promise<Bedroom[]> {
+    const rows = await db
+      .select()
+      .from(bedrooms)
+      .where(and(
+        eq(bedrooms.userId, userId),
+        eq(bedrooms.isAvailable, false),
+      ))
+      .orderBy(desc(bedrooms.dateAvailableStart));
+
+    return rows.map(row => this.mapToBedroom(row));
   }
 }

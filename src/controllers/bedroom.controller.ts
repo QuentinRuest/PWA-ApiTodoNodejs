@@ -112,4 +112,18 @@ export class BedroomController {
       next(error);
     }
   };
+  getMyReservations = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const userId = req.session.userId;
+
+      if (!userId) {
+        res.status(401).json({ error: 'Connexion requise.' });
+        return;
+      }
+
+      res.json(await bedroomService.getMyReservations(userId));
+    } catch (error) {
+      next(error);
+    }
+  };
 }

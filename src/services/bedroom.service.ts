@@ -1,7 +1,7 @@
 import { BedroomRepository } from '../repositories/bedroom.repository';
 import { TransactionRepository } from '../repositories/transaction.repository';
 import { v4 as uuidv4 } from 'uuid';
-import { Bedroom, BookAdminBedroomResquest, BookBedroomRequest, CreateBedroomRequest, InfoHotel} from '../types/bedroom.types';
+import { Bedroom, BookAdminBedroomResquest, BookBedroomRequest, CreateBedroomRequest, InfoHotel } from '../types/bedroom.types';
 import InvalidBedroom from '../errors/InvalidBedroom';
 import InvalideDatesBedroom from '../errors/InvalideDatesBedroom';
 import OutOfRangeBooking from '../errors/OutOfRangeBooking';
@@ -31,11 +31,11 @@ export class BedroomService {
     // quand on crée un utilisateur, qu'est-ce qui est requis ?
     // qu'est-ce qui est optionnel (qu'on peut définir par défaut) ?
     const existingBedroom = await bedroomRepository.findByBedroomNumber(data.bedroomNumber);
-    
-        if (existingBedroom) {
-        throw new InvalidBedroom('Bedroom number already exists')
-        }
-    
+
+    if (existingBedroom) {
+      throw new InvalidBedroom('Bedroom number already exists')
+    }
+
     const bedroom = {
       id,
       bedroomNumber: data.bedroomNumber,
@@ -99,7 +99,7 @@ export class BedroomService {
         new OutOfRangeBooking('Date range is out of available period.'),
       );
     }
-    if(start > availableStart && end == availableEnd){
+    if (start > availableStart && end == availableEnd) {
       const ReservedRoom = {
         ...roomToBook,
         dateAvailableStart: new Date(start),
@@ -117,7 +117,7 @@ export class BedroomService {
         [Room]
       );
     }
-    if(start == availableStart && end < availableEnd){
+    if (start == availableStart && end < availableEnd) {
       const ReservedRoom = {
         ...roomToBook,
         dateAvailableEnd: new Date(end),
@@ -135,7 +135,7 @@ export class BedroomService {
         [Room]
       );
     }
-    if(start > availableStart && end < availableEnd){
+    if (start > availableStart && end < availableEnd) {
       const ReservedRoom = {
         ...roomToBook,
         dateAvailableStart: new Date(start),
@@ -161,9 +161,9 @@ export class BedroomService {
     }
     //Si pour la durée total de l'availability
     const Room = {
-        ...roomToBook,
-        isAvailable: false,
-        userId: data.userId
+      ...roomToBook,
+      isAvailable: false,
+      userId: data.userId
     };
     return bedroomRepository.transactionBooking(roomToBook, Room, []);
   }
@@ -232,7 +232,7 @@ export class BedroomService {
     const nights = (endDay.getTime() - startDay.getTime()) / 86_400_000;
 
     if (!Number.isFinite(nights) || nights <= 0 ||
-        !Number.isFinite(reservation.totalPrice) || reservation.totalPrice < 0) {
+      !Number.isFinite(reservation.totalPrice) || reservation.totalPrice < 0) {
       throw new Error("Le reçu de l’hôtel ne permet pas de calculer le prix par nuit.");
     }
 
@@ -331,6 +331,9 @@ export class BedroomService {
     }
 
     return response.json();
-  }  
+  }
+  async getMyReservations(userId: string): Promise<Bedroom[]> {
+    return bedroomRepository.findReservationsByUserId(userId);
+  }
 }
 
