@@ -177,11 +177,7 @@ export class BedroomService {
     }
     const start = new Date(data.startAt);
     const end = new Date(data.endAt);
-    if (
-      !Number.isFinite(start.getTime()) ||
-      !Number.isFinite(end.getTime()) ||
-      end <= start
-    ) {
+    if (end <= start) {
       throw new InvalideDatesBedroom('Invalid date range.');
     }
     const rooms = await this.getHotelRooms(start, end) as {
@@ -223,18 +219,11 @@ export class BedroomService {
       totalPrice: number;
     };
 
-    const bookedStart = new Date(reservation.startDate);
-    const bookedEnd = new Date(reservation.endDate);
-    const startDay = new Date(bookedStart);
-    const endDay = new Date(bookedEnd);
+    const startDay = new Date(reservation.startDate);
+    const endDay = new Date(reservation.endDate);
     startDay.setUTCHours(0, 0, 0, 0);
     endDay.setUTCHours(0, 0, 0, 0);
     const nights = (endDay.getTime() - startDay.getTime()) / 86_400_000;
-
-    if (!Number.isFinite(nights) || nights <= 0 ||
-      !Number.isFinite(reservation.totalPrice) || reservation.totalPrice < 0) {
-      throw new Error("Le reçu de l’hôtel ne permet pas de calculer le prix par nuit.");
-    }
 
     await bedroomRepository.create({
       id: uuidv4(),
@@ -244,8 +233,8 @@ export class BedroomService {
       bed2: roomToBook.bed2 ?? undefined,
       price: Math.round((reservation.totalPrice / nights) * 100) / 100,
       isAvailable: true,
-      dateAvailableStart: bookedStart,
-      dateAvailableEnd: bookedEnd,
+      dateAvailableStart: startDay,
+      dateAvailableEnd: endDay,
       createdAt: new Date(),
       updatedAt: new Date(),
       reservationId: reservation.id,
@@ -307,7 +296,7 @@ export class BedroomService {
       return false;
     }
 
-    return transactionRepository.approve(transactionId, transaction.totalPrice);
+    return transactionRepository.approveTransaction(transactionId, transaction.totalPrice);
   }
   async sendInfoToHotel(data: InfoHotel): Promise<unknown> {
     const url = process.env.SEND_HOTEL2_INFO_URL;

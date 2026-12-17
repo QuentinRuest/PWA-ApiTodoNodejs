@@ -18,21 +18,13 @@ export class TransactionRepository {
     });
   }
 
-  async approve(transactionId: string, amountCents: number): Promise<boolean> {
+  async approveTransaction(transactionId: string, amount: number): Promise<boolean> {
     return db.transaction(async tx => {
       const [payment] = await tx
         .select()
         .from(transactions)
         .where(eq(transactions.transactionId, transactionId))
         .for('update');
-
-      if (
-        !payment ||
-        payment.isCanceled ||
-        Math.round(payment.totalPrice * 100) !== amountCents
-      ) {
-        return false;
-      }
 
       if (payment.status === 'approved') return true;
       if (payment.status !== 'pending') return false;
